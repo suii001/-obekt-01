@@ -1,0 +1,285 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+  <title>404 ОШИБКА ДОСТУПА</title>
+  <style>
+    :root {
+      --bg-color: #080a0c;
+      --text-green: #00ff66;
+      --dim-green: #003311;
+      --danger-red: #ff3333;
+      --border-color: #1a2228;
+    }
+
+    body {
+      margin: 0;
+      padding: 0;
+      background-color: #000000;
+      color: #cccccc;
+      font-family: 'Courier New', Courier, monospace;
+      height: 100vh;
+      overflow: hidden;
+      user-select: none;
+    }
+
+    /* 偽装画面 (ダミーの 404 Error 画面) */
+    #decoy-screen {
+      padding: 40px 20px;
+    }
+    #decoy-screen h1 { font-size: 22px; margin-bottom: 10px; color: #ffffff; }
+    #decoy-screen p { font-size: 13px; color: #777777; line-height: 1.5; }
+
+    /* 本体のタクティカルUI (隠蔽モード時) */
+    #tactical-screen {
+      display: none;
+      position: fixed;
+      top: 0; left: 0; width: 100vw; height: 100vh;
+      background-color: var(--bg-color);
+      color: #8b949e;
+      flex-direction: column;
+      justify-content: space-between;
+      box-sizing: border-box;
+    }
+
+    .header {
+      padding: 12px 15px;
+      display: flex;
+      justify-content: space-between;
+      border-bottom: 1px solid var(--border-color);
+      font-size: 11px;
+      background: #0f1419;
+    }
+
+    /* 1行だけ見せるスクロール用スリット構造 */
+    .viewport-container {
+      position: relative;
+      width: 100%;
+      height: 200px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+    }
+
+    /* 1行分の覗き窓（固定スリット） */
+    .slit-window {
+      position: absolute;
+      width: 90%;
+      max-width: 500px;
+      height: 44px;
+      border-top: 1px solid var(--text-green);
+      border-bottom: 1px solid var(--text-green);
+      background: rgba(0, 255, 102, 0.05);
+      pointer-events: none;
+      z-index: 10;
+      box-shadow: 0 0 12px rgba(0, 255, 102, 0.2);
+    }
+
+    /* スクロール可能な文章エリア */
+    .scroll-content {
+      width: 90%;
+      max-width: 500px;
+      height: 100%;
+      overflow-y: scroll;
+      scrollbar-width: none;
+      padding: 78px 0;
+      box-sizing: border-box;
+    }
+    .scroll-content::-webkit-scrollbar { display: none; }
+
+    .line-item {
+      height: 44px;
+      line-height: 44px;
+      font-size: 14px;
+      color: var(--text-green);
+      font-weight: bold;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      text-align: center;
+      text-shadow: 0 0 6px rgba(0, 255, 102, 0.6);
+      letter-spacing: 1px;
+    }
+
+    /* パニック・ロックダウン画面 */
+    #panic-screen {
+      display: none;
+      position: fixed;
+      top: 0; left: 0; width: 100vw; height: 100vh;
+      background-color: #120000;
+      color: var(--danger-red);
+      z-index: 9999;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      text-align: center;
+    }
+    #panic-screen h2 { font-size: 26px; letter-spacing: 4px; margin-bottom: 10px; }
+
+    /* メッセージ作成UI */
+    .create-box {
+      padding: 15px;
+      background: #0f1419;
+      border-top: 1px solid var(--border-color);
+    }
+    textarea {
+      width: 100%; height: 75px;
+      background: #050709; border: 1px solid var(--border-color);
+      color: var(--text-green); font-family: inherit; font-size: 12px;
+      padding: 8px; box-sizing: border-box; border-radius: 2px; resize: none;
+    }
+    .btn {
+      width: 100%; background: #003311; color: var(--text-green);
+      border: 1px solid var(--text-green); padding: 10px; font-weight: bold;
+      font-family: inherit; font-size: 11px; cursor: pointer;
+      border-radius: 2px; margin-top: 6px; letter-spacing: 1px;
+    }
+    .btn:active {
+      background: var(--text-green);
+      color: #000000;
+    }
+
+    .footer-hints {
+      font-size: 10px; text-align: center; padding: 10px; color: #445566;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- 偽装画面 (ロシア語 404 Error) -->
+  <div id="decoy-screen">
+    <h1>404 СЕРВЕР НЕ НАЙДЕН</h1>
+    <p>Запрошенный ресурс недоступен или был удален.</p>
+    <hr style="border: 0; border-top: 1px solid #333333; margin-top: 20px;">
+    <p style="font-size: 10px; color: #555555;">СИСТЕМА: СВЯЗЬ ПРЕРВАНА / КОД ОШИБКИ 0x80070002</p>
+  </div>
+
+  <!-- 本体のタクティカル・ビューア (手で覆うと表示) -->
+  <div id="tactical-screen">
+    <div class="header">
+      <span>ДАТЧИК: <span id="sensor-state">АКТИВЕН</span></span>
+      <span style="color: var(--text-green); font-weight: bold;">ДОСТУП РАЗРЕШЕН</span>
+    </div>
+
+    <!-- 1行ずつ覗くスクロールエリア -->
+    <div class="viewport-container">
+      <div class="slit-window"></div>
+      <div class="scroll-content" id="message-list">
+        <!-- ロシア語の初期メッセージが挿入される -->
+      </div>
+    </div>
+
+    <div class="footer-hints">
+      ПРОКРУЧИВАЙТЕ ДЛЯ ЧТЕНИЯ СТРОК
+    </div>
+
+    <!-- 作成フォーム -->
+    <div class="create-box">
+      <div style="font-size: 10px; margin-bottom: 4px; color: #667788;">СОЗДАТЬ СООБЩЕНИЕ (МАКС. 20 СТРОК)</div>
+      <textarea id="msg-input" placeholder="Введите текст..."></textarea>
+      <button class="btn" id="generate-btn">СКОПИРОВАТЬ ССЫЛКУ</button>
+    </div>
+  </div>
+
+  <!-- パニック・ロックダウン画面 -->
+  <div id="panic-screen">
+    <h2>ТРЕВОГА</h2>
+    <p>ОБНАРУЖЕНА УГРОЗА БЕЗОПАСНОСТИ<br>ПРОТОКОЛ БЛОКИРОВКИ АКТИВИРОВАН</p>
+    <p style="font-size: 10px; color: #666666; margin-top: 20px;">ПЕРЕЗАГРУЗИТЕ СТРАНИЦУ</p>
+  </div>
+
+  <script>
+    const decoyScreen = document.getElementById('decoy-screen');
+    const tacticalScreen = document.getElementById('tactical-screen');
+    const panicScreen = document.getElementById('panic-screen');
+    const messageList = document.getElementById('message-list');
+    const sensorState = document.getElementById('sensor-state');
+    const msgInput = document.getElementById('msg-input');
+    const generateBtn = document.getElementById('generate-btn');
+
+    const LUX_THRESHOLD = 10;
+    let isPanic = false;
+
+    function triggerPanic() {
+      if (isPanic) return;
+      isPanic = true;
+      tacticalScreen.style.display = 'none';
+      decoyScreen.style.display = 'none';
+      panicScreen.style.display = 'flex';
+      if (navigator.vibrate) navigator.vibrate([100, 50, 100]);
+    }
+
+    function loadMessage() {
+      const hash = window.location.hash.substring(1);
+      if (hash) {
+        try {
+          const decoded = decodeURIComponent(escape(atob(hash)));
+          const lines = decoded.split('\n').slice(0, 20);
+          messageList.innerHTML = '';
+          lines.forEach(line => {
+            const div = document.createElement('div');
+            div.className = 'line-item';
+            div.innerText = line || ' ';
+            messageList.appendChild(div);
+          });
+        } catch (e) {
+          messageList.innerHTML = '<div class="line-item">ОШИБКА ДЕКОДИРОВАНИЯ</div>';
+        }
+      } else {
+        messageList.innerHTML = `
+          <div class="line-item">СЕКРЕТАРЬ: СТРОКА 1</div>
+          <div class="line-item">ПРОКРУТИТЕ ВНИЗ</div>
+          <div class="line-item">МАКСИМУМ 20 СТРОК</div>
+        `;
+      }
+    }
+
+    generateBtn.addEventListener('click', () => {
+      const text = msgInput.value.trim();
+      if (!text) return alert('ВВЕДИТЕ ТЕКСТ');
+      const lines = text.split('\n').slice(0, 20).join('\n');
+      const encoded = btoa(unescape(encodeURIComponent(lines)));
+      const url = `${window.location.origin}${window.location.pathname}#${encoded}`;
+
+      navigator.clipboard.writeText(url).then(() => {
+        alert('ССЫЛКА СКОПИРОВАНА');
+      }).catch(() => prompt('СКОПИРУЙТЕ ССЫЛКУ:', url));
+    });
+
+    function setUnlockState(unlocked) {
+      if (isPanic) return;
+      if (unlocked) {
+        decoyScreen.style.display = 'none';
+        tacticalScreen.style.display = 'flex';
+      } else {
+        decoyScreen.style.display = 'block';
+        tacticalScreen.style.display = 'none';
+      }
+    }
+
+    if ('AmbientLightSensor' in window) {
+      try {
+        const sensor = new AmbientLightSensor();
+        sensor.addEventListener('reading', () => {
+          const lux = sensor.illuminance;
+          sensorState.innerText = `${lux} LUX`;
+          setUnlockState(lux <= LUX_THRESHOLD);
+        });
+        sensor.start();
+      } catch (err) {
+        sensorState.innerText = 'ОШИБКА';
+      }
+    }
+
+    document.addEventListener('visibilitychange', () => {
+      if (document.hidden && tacticalScreen.style.display === 'flex') {
+        triggerPanic();
+      }
+    });
+
+    loadMessage();
+  </script>
+</body>
+</html>
